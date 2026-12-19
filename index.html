@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess</title>
+<link rel="stylesheet" href="syncd-ui.css">
+</head>
+<body class="game">
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">♞</span>Chess</div><div class="meta" id="meta"></div></header>
+  <div class="seats" id="seats"></div>
+  <div class="status" id="status">Loading…</div>
+  <div class="board board-checker" id="board" style="--cols: 8; --rows: 8; --chrome: 170px"></div>
+</main>
+<div class="sheet" id="promo" hidden></div>
+<script src="syncd-game.js"></script>
+<script src="table.js"></script>
+<script src="rules.js"></script>
+<script>
+// Two players, everyone else watches. The rules are in rules.js; table.js handles seats and turns.
+var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+var pos, res, last, ply, sel = null, promo = null;
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function piece(p) { return el('span', 'glyph is-piece ' + (p[0] === 'w' ? 'tone-light' : 'tone-dark'), GLYPH[p[1]]); }
+
+Table.start({
+  names: ['White', 'Black'],
+  tones: ['light', 'dark'],
+  reset: function () { pos = Chess.start(); res = null; last = null; ply = 0; sel = null; promo = null; },
+  turn: function () { return pos.t; },
+  play: function (seat, d) {
+    var m = Chess.find(pos, d);
+    if (!m) return false;
+    pos = Chess.apply(pos, m); last = m; ply++; sel = null; promo = null;
+    res = Chess.result(pos);
+    return true;
+  },
+  result: function () { return res; },
+  note: function () { return Chess.inCheck(pos) ? 'Check' : ''; },
+  draw: function (ctx) {
+    if (res) document.getElementById('status').textContent += ' (' + res.why + ')';
+    document.getElementById('meta').textContent = ply ? 'Move ' + (Math.floor(ply / 2) + 1) : '';
+    var list = ctx.canMove ? Chess.legal(pos) : [];
+    if (!ctx.canMove) { sel = null; promo = null; }
+    var checked = Chess.inCheck(pos) ? pos.b.indexOf((pos.t ? 'b' : 'w') + 'K') : -1;
+    var g = document.getElementById('board');
+    g.innerHTML = '';
+    for (var i = 0; i < 64; i++) {
+      var s = ctx.flip ? 63 - i : i, r = s >> 3, c = s & 7;
+      var sq = el('button', 'cell ' + ((r + c) % 2 ? 'sq-dark' : 'sq-light'));
+      sq.setAttribute('aria-label', 'abcdefgh'[c] + (8 - r));
+      if (pos.b[s]) sq.appendChild(piece(pos.b[s]));
+      if (last && (last.f === s || last.t === s)) sq.classList.add('is-last');
+      if (s === checked) sq.classList.add('is-danger');
+      if (ctx.canMove) {
+        var from = list.some(function (m) { return m.f === s; });
+        var to = sel !== null && list.filter(function (m) { return m.f === sel && m.t === s; });
+        if (from || (to && to.length)) sq.classList.add('is-playable');
+        if (sel === s) sq.classList.add('is-selected');
+        if (to && to.length) sq.classList.add('is-target');
+        sq.onclick = (function (s, from, to) {
+          return function () {
+            if (to && to.length) {
+              if (to.length > 1) promo = { f: sel, t: s };
+              else { ctx.send({ f: to[0].f, t: to[0].t }); sel = null; }
+            } else sel = from ? s : null;
+            Table.redraw();
+          };
+        })(s, from, to);
+      }
+      g.appendChild(sq);
+    }
+    // Promotion picker
+    var pp = document.getElementById('promo');
+    pp.innerHTML = '';
+    pp.hidden = !promo;
+    if (promo) {
+      var card = el('div', 'card is-center'), row = el('div', 'row');
+      card.appendChild(el('div', 'kicker', 'Promote to'));
+      card.appendChild(row); pp.appendChild(card);
+      'QRBN'.split('').forEach(function (k) {
+        var b = el('button', 'square');
+        b.appendChild(piece((pos.t ? 'b' : 'w') + k));
+        b.setAttribute('aria-label', { Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' }[k]);
+        b.onclick = function (e) { e.stopPropagation(); ctx.send({ f: promo.f, t: promo.t, p: k }); promo = null; sel = null; Table.redraw(); };
+        row.appendChild(b);
+      });
+      pp.onclick = function () { promo = null; Table.redraw(); };
+    }
+  },
+});
+</script>
+</body>
+</html>

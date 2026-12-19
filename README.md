@@ -10,5 +10,6 @@ Opened on its own at https://kyleboas.github.io/syncd-chess/ it plays solo.
 - `syncd-ui.css`: the Syncd UI kit (from ui.kyleboas.com/syncdchat)
 - `table.js`: seats and turns for two-player games
 - `rules.js`: the rules of chess
+- `pieces/`: the cburnett pieces by Colin M.L. Burnett (the Lichess default set), used under the BSD licence; see `pieces/README.md`. The MIT licence in `LICENSE` covers everything else.
 
 No build step: GitHub Pages serves these files as they are.

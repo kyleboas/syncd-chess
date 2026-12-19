@@ -8,10 +8,9 @@
 </head>
 <body class="game">
 <main class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark">♞</span>Chess</div><div class="meta" id="meta"></div></header>
-  <div class="seats" id="seats"></div>
+  <header class="topbar"><div class="brand">Chess<span class="meta" id="meta"></span></div><div class="seats" id="seats"></div></header>
   <div class="status" id="status">Loading…</div>
-  <div class="board board-checker" id="board" style="--cols: 8; --rows: 8; --chrome: 170px"></div>
+  <div class="board board-checker is-wood" id="board" style="--cols: 8; --rows: 8; --chrome: 112px"></div>
 </main>
 <div class="sheet" id="promo" hidden></div>
 <script src="syncd-game.js"></script>
@@ -19,10 +18,15 @@
 <script src="rules.js"></script>
 <script>
 // Two players, everyone else watches. The rules are in rules.js; table.js handles seats and turns.
-var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+// Pieces: the Lichess "cburnett" set (pieces/README.md has their licence).
+var NAMES = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
 var pos, res, last, ply, sel = null, promo = null;
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-function piece(p) { return el('span', 'glyph is-piece ' + (p[0] === 'w' ? 'tone-light' : 'tone-dark'), GLYPH[p[1]]); }
+function piece(p) {
+  var g = el('span', 'glyph is-art'), img = el('img');
+  img.src = 'pieces/' + p + '.svg'; img.alt = (p[0] === 'w' ? 'white ' : 'black ') + NAMES[p[1]]; img.draggable = false;
+  g.appendChild(img); return g;
+}
 
 Table.start({
   names: ['White', 'Black'],

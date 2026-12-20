@@ -6,7 +6,7 @@
 <title>Chess</title>
 <link rel="stylesheet" href="syncd-ui.css">
 </head>
-<body class="game">
+<body class="game skinned skin-chess">
 <main class="app">
   <header class="topbar"><div class="brand">Chess<span class="meta" id="meta"></span></div><div class="seats" id="seats"></div></header>
   <div class="status" id="status">Loading…</div>
@@ -14,6 +14,7 @@
 </main>
 <div class="sheet" id="promo" hidden></div>
 <script src="syncd-game.js"></script>
+<script src="motion.js"></script>
 <script src="table.js"></script>
 <script src="rules.js"></script>
 <script>
@@ -29,6 +30,7 @@ function piece(p) {
 }
 
 Table.start({
+  motion: true, // pieces slide, pop in and fade (motion.js), confetti on a win
   names: ['White', 'Black'],
   tones: ['light', 'dark'],
   reset: function () { pos = Chess.start(); res = null; last = null; ply = 0; sel = null; promo = null; },
@@ -59,7 +61,10 @@ Table.start({
       if (s === checked) sq.classList.add('is-danger');
       if (ctx.canMove) {
         var from = list.some(function (m) { return m.f === s; });
-        var to = sel !== null && list.filter(function (m) { return m.f === sel && m.t === s; });
+        // Castling: tap the king, then the square 2 away or the rook itself.
+        var to = sel !== null && list.filter(function (m) {
+          return m.f === sel && (m.t === s || (m.castle && s === (m.t > m.f ? m.f + 3 : m.f - 4)));
+        });
         if (from || (to && to.length)) sq.classList.add('is-playable');
         if (sel === s) sq.classList.add('is-selected');
         if (to && to.length) sq.classList.add('is-target');
@@ -93,6 +98,27 @@ Table.start({
       pp.onclick = function () { promo = null; Table.redraw(); };
     }
   },
+});
+</script>
+<script src="help.js"></script>
+<script>
+Help.start({
+  id: 'chess',
+  title: 'Chess',
+  steps: [
+    { text: 'White always goes first. Tap one of your pieces. Dots show where it can go. Tap a dot to move there.', play: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 62, t: 45 }, { f: 1, t: 18 }] },
+    { text: 'Pawns move straight ahead 1 square, or 2 on their very first move. They take pieces 1 square diagonally ahead.', play: [{ f: 52, t: 36 }, { f: 11, t: 27 }, { f: 36, t: 27 }] },
+    { text: 'Knights move in an L shape: 2 squares one way, then 1 square to the side. They are the only piece that can jump over others.', play: [{ f: 62, t: 45 }, { f: 1, t: 18 }, { f: 45, t: 30 }, { f: 18, t: 35 }] },
+    { text: 'Bishops move diagonally, as far as they like. They can’t jump over pieces.', play: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 61, t: 34 }, { f: 5, t: 26 }] },
+    { text: 'Rooks move in straight lines, up, down or sideways, as far as they like. They can’t jump over pieces.', play: [{ f: 48, t: 32 }, { f: 15, t: 31 }, { f: 56, t: 40 }, { f: 7, t: 23 }, { f: 40, t: 44 }, { f: 23, t: 16 }] },
+    { text: 'The queen is the strongest piece. She moves like a rook and a bishop together: any distance in a straight line or diagonally.', play: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 59, t: 31 }, { f: 1, t: 18 }, { f: 31, t: 47 }] },
+    { text: 'The king moves just 1 square in any direction. He can never move to a square where he could be taken.', play: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 60, t: 52 }, { f: 4, t: 12 }, { f: 52, t: 43 }, { f: 12, t: 21 }] },
+    { text: 'To win, trap the other player’s king. When it’s under attack and can’t get away, that’s checkmate.', play: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 61, t: 34 }, { f: 1, t: 18 }, { f: 59, t: 31 }, { f: 6, t: 21 }, { f: 31, t: 13 }] },
+    { text: 'Now you try. You’re White. Use your queen to take the pawn next to the black king.', setup: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 61, t: 34 }, { f: 1, t: 18 }, { f: 59, t: 31 }, { f: 6, t: 21 }], try: true, goal: [{ f: 31, t: 13 }], done: 'Checkmate! You win.' },
+    { text: 'A special move: your king can slide 2 squares toward a rook, and the rook hops over it (this is called castling). Tap your king, then the rook or the square 2 away. Also, a pawn that reaches the other end turns into any piece you pick.', play: [{ f: 52, t: 36 }, { f: 12, t: 28 }, { f: 62, t: 45 }, { f: 1, t: 18 }, { f: 61, t: 34 }, { f: 5, t: 26 }, { f: 60, t: 62 }] },
+    { text: 'Sometimes nobody wins and it’s a tie. That happens when a player can’t make any move but isn’t under attack, when too few pieces are left to trap a king, or when a long time goes by with no captures.' },
+    { text: 'Playing in a Syncd room? Tap Play White or Play Black at the top to join the game. Everyone else watches. Playing alone? You play both sides.' },
+  ],
 });
 </script>
 </body>
